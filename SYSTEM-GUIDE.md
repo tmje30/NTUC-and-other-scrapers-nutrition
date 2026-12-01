@@ -1,6 +1,6 @@
 # Grocery Deal Scraper — System Guide
 
-*Last updated: 2026-11-01 · Covers changes through commit c31f0c9*
+*Last updated: 2026-12-01 · Covers changes through commit e721c5d*
 
 ## What this is
 
@@ -792,9 +792,16 @@ pricing, and all three must survive the runner's `raw`-stripping before commit:
   section that names the property each one failed.
 - `sendSummary(count, url)` — `src/core/telegram.ts`: sends the single Telegram
   message via the bot.
-- `src/core/page-chrome.ts` — the stylesheet and the one-tap dispatch script that
-  **both** pages share, so the deals page and the history page cannot drift apart
-  visually.
+- `src/core/page-chrome.ts` — the stylesheet and the one-tap dispatch script
+  (`oneTapScript`) that the deals, history and review pages share, so they cannot
+  drift apart. `relayOneTap(o)` decides the route: if the build has **both**
+  `addEndpoint` and `addSecret`, every button posts to the relay's `/add`; if either
+  is missing (local previews, forks) the page falls back to the older per-browser token
+  route, and failing that to the GitHub-issue link. An auth refusal on either route
+  stops the script intercepting, so the next tap opens the issue instead.
+  (Since 2026-11-12 this one script replaced `githubOneTapScript` and `addScript`.)
+- **Buy is always an `<a href>`** to the pre-filled issue, on every build — one-tap is
+  layered on top of the link, never instead of it.
 
 ### The deal card and its buttons
 
@@ -1406,7 +1413,9 @@ Full setup, verification and rollback in [`relay/README.md`](relay/README.md).
 - **It holds no state** and does three things: turn a Telegram webhook delivery into a
   `repository_dispatch`; forward shopping-page taps from **`POST /list`** (checked
   against `X-List-Secret`, routed *before* the Telegram checks) as a `list-action`
-  dispatch; and act as the clock. Three cron triggers (`relay/wrangler.toml`), told
+  dispatch; forward one-tap buttons from the deals, review and history pages via
+  **`POST /add`** (added 2026-11-12, checked against `X-Add-Secret`); and act as the
+  clock. Three cron triggers (`relay/wrangler.toml`), told
   apart by `event.cron`:
 
   | cron (UTC) | SGT | dispatches |
@@ -1416,14 +1425,24 @@ Full setup, verification and rollback in [`relay/README.md`](relay/README.md).
   | `0 4 * * *` | 12:00 | `vendorsweep` — price-book sweep (`VENDOR_SWEEP_CRON`, since 2026-09-28) |
  It also sends the typing indicator, so the chat acknowledges you in about
   a second while Actions takes 20–60 s.
+- **`POST /add`** takes `{ event, payload }`. `event` must be in the `ADD_EVENTS`
+  allow-list — `add-to-list` (Buy), `item-action` (ignore, un-ignore, park, mismatch,
+  file a purchase) and `sscan` (Sheng Siong scan now) — because it arrives from a
+  public page and would otherwise let anyone fire any dispatch workflow in the repo. The
+  payload must be an object under 20,000 serialised characters; its shape is checked
+  downstream by the workflow, not here. It is forwarded nested under one `payload` key
+  (GitHub caps `client_payload` at 10 top-level fields). Returns a real status: 401
+  wrong/missing secret, 400 bad event or payload, 502 dispatch refused, 200 ok.
 - **It is fail-closed.** A request without the exact
   `X-Telegram-Bot-Api-Secret-Token` gets `401`, and a missing `WEBHOOK_SECRET` in the
   environment fails the same way rather than opening up — the URL is public the moment
   it is guessed, and an unauthenticated webhook is a stranger writing to the grocery
   list. `ALLOWED_CHAT_ID` is a second gate: exactly one chat is answered.
-- **Five secrets** (`wrangler secret put`), documented in `relay/wrangler.toml` —
+- **Six secrets** (`wrangler secret put`), documented in `relay/wrangler.toml` —
   the four below plus **`LIST_SECRET`** (what `list.html` sends; an unset value
-  refuses every `/list` call):
+  refuses every `/list` call) and **`ADD_SECRET`** (what the three button pages send
+  to `/add`; unset refuses every call — kept separate from `LIST_SECRET` so each can
+  be rotated alone):
   `WEBHOOK_SECRET`, `TELEGRAM_BOT_TOKEN`, `GITHUB_TOKEN` (fine-grained PAT, this repo
   only, **Contents: read and write** — that and only that is what
   `repository_dispatch` needs; Administration does not grant it), `ALLOWED_CHAT_ID`.
@@ -2214,7 +2233,9 @@ Eleven GitHub Actions workflows:
   workflow rather than a job in `tg-sweep.yml`, so a Telegram outage cannot silently
   stop the list being cleared.
 - `daily.yml`'s build step now also receives **`LIST_SECRET`**, which it bakes into
-  the public `list.html`.
+  the public `list.html`, and (since 2026-11-12) **`ADD_SECRET`**, which it bakes into
+  `index.html`, `review.html` and `history.html` so their buttons one-tap through the
+  relay.
 - **`.github/workflows/tg-inbox.yml`** — one Telegram update, handled. Triggered by
   `repository_dispatch: tgupdate` from the relay Worker; runs `npm run tg-handle` with
   the update in `TG_UPDATE`, then commits `data/tg-inbox-state.json`. ⚠️ **No
@@ -2269,14 +2290,19 @@ not do this: two entries appended to the same JSON array is a content conflict, 
 the run died *after* the page had already reported success. It silently lost three
 real corrections on 2026-08-05, which is what prompted the change.
 
-**One-tap.** Tapping "⚡ enable one-tap" at the foot of the page and pasting a
-fine-grained PAT (this repo, Contents: read/write) lets the page fire
-`repository_dispatch` at the same workflows straight from the browser —
-`api.github.com` allows cross-origin calls, so nothing sits in between. The token
-lives only in that browser's localStorage. Any failure falls back to the two-tap
-issue flow. Two people share this setup; a second person needs no GitHub account
-(send them a `#add-token=…` link, and use a separate PAT per phone so one can be
-revoked alone).
+**One-tap.** Since 2026-11-12 the deals, review and history pages one-tap through the
+relay's `POST /add`: the page sends the button's payload with `X-Add-Secret`, and the
+relay fires the `repository_dispatch` with its own token. Nothing has to be enabled
+per phone, and there is one GitHub token to renew, in one place, where
+`npx wrangler tail` shows it failing. Any failure falls back to the two-tap issue
+flow. A second person still needs no GitHub account.
+
+*Why it changed:* the pages used to hold a fine-grained PAT in each browser's
+localStorage (set via "⚡ enable one-tap" or a `#add-token=…` link). That PAT expired
+on 2026-10-26; the page deleted the dead token as designed, and every tap quietly fell
+back to the issue form for about two weeks before anyone noticed. That older route
+still exists in the code, but the "enable one-tap" link only appears on a build without
+`ADD_SECRET` (local previews, forks), not on the live pages.
 
 - **Repo (public):** https://github.com/tmje30/NTUC-and-other-scrapers-nutrition
 - **Live page:** https://tmje30.github.io/NTUC-and-other-scrapers-nutrition/
@@ -2315,6 +2341,16 @@ secrets in the cloud — names only here, never values):
   places with the same value: `wrangler secret put LIST_SECRET` on the relay, and as a
   repo Actions secret (read by `daily.yml`'s build). ⚠️ **It is embedded in the public
   page by design.** Unset → the page renders read-only.
+- **`ADD_SECRET`** (added 2026-11-12) — what the deals, review and history pages
+  send to the relay's `/add`. Same two places as `LIST_SECRET`, same value:
+  `wrangler secret put ADD_SECRET` in `relay/`, and a repo Actions secret read by
+  `daily.yml`. ⚠️ **Embedded in public pages by design**; it can only fire the three
+  allow-listed events, not write to the repo. Unset → buttons use the issue link.
+  Generate it the same way as `WEBHOOK_SECRET` above (straight into `.env`, never on
+  screen); `relay/README.md` has the exact command.
+- **`ADD_ENDPOINT`** — optional override for the relay's `/add` URL (defaults to the
+  live relay's `/add`); for a fork or local `wrangler dev`. On its own it does nothing:
+  one-tap needs `ADD_SECRET` too.
 - **`LIST_ENDPOINT`** — optional override for the relay's `/list` URL (defaults to the
   live relay); for a fork or local `wrangler dev`.
 - **`SITE_URL`** — public URL of the Pages page (defaults to the live URL);
@@ -2524,10 +2560,23 @@ Other requirements:
   Chrome. No Playwright, no extra dependency.
 - **Plausibility gate** — on a marketplace, the rule that drops anything priced far
   below the cluster median. The minimum on a marketplace is usually the scam.
-- **One-tap** — firing a workflow straight from the page using a personal access
-  token saved in the browser, instead of the default two-tap GitHub-issue flow.
+- **One-tap** — a button that fires its workflow in one tap (through the relay's
+  `/add` since 2026-11-12), instead of the two-tap GitHub-issue flow it falls back to.
+- **`ADD_EVENTS`** — the relay's allow-list of the only three events `/add` will
+  forward: `add-to-list`, `item-action`, `sscan`.
 
 ## What changed in this update
+
+- **2026-12-01 — one-tap buttons no longer depend on a token in your browser.**
+  - **What broke:** Buy, Ignore and "scan now" one-tapped using a GitHub token stored in
+    each browser. It expired on 2026-10-26 and every button silently dropped back to
+    the two-tap GitHub issue form for about two weeks.
+  - **The fix (2026-11-12):** the buttons now send their request to the Cloudflare
+    relay's new `/add` route, which fires the workflow with its own token. Nothing to
+    enable per phone; one token to renew, in one place.
+  - **Safety:** a new public `ADD_SECRET` (separate from `LIST_SECRET`) and an
+    allow-list that lets `/add` fire only three workflows. Buy is now always a real link,
+    so the issue-form fallback can't be lost.
 
 - **2026-11-01 — the shopping page gets faster, location-aware and monthly.**
   - **Instant rows**: texting a list or tapping Buy now shows on the page in seconds
