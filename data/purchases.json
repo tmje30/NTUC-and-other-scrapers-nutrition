@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-02T09:17:56.303Z",
+  "updatedAt": "2026-12-02T09:18:00.739Z",
   "entries": [
     {
       "id": "peanut-butter-sheng-siong-peanut-butter-crunchy-202612020917",
@@ -364,6 +364,22 @@
       "url": "https://shengsiong.com.sg/product/castle-gourmet-rice-cooking-wine-16-alcohol-640-ml",
       "listTitle": "[Sheng Siong] Rice Wine(Cooking)",
       "addedAt": "2026-08-05T06:04:17.778Z",
+      "outcome": "open"
+    },
+    {
+      "id": "egg-fairprice-pasar-fresh-eggs-202612020918",
+      "ingredientId": "34b69a18-4fe7-807d-8439-fea7f149877f",
+      "ingredientName": "Eggs, Whole, small (1650g), {cheap}",
+      "key": "egg",
+      "store": "NTUC",
+      "product": "Pasar Fresh Eggs",
+      "priceSgd": 6.95,
+      "packSizeG": 4950,
+      "unitCount": 30,
+      "volumetric": false,
+      "url": "https://www.fairprice.com.sg/product/pasar-fresh-eggs-30-per-pack-13294464",
+      "listTitle": "Eggs, Whole, small (1650g), {cheap} (30 pcs) [Pasar]",
+      "addedAt": "2026-12-02T09:18:00.739Z",
       "outcome": "open"
     }
   ]

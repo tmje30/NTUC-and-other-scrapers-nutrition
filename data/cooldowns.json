@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-02T09:17:56.303Z",
+  "updatedAt": "2026-12-02T09:18:00.739Z",
   "entries": [
     {
       "key": "peanut butter",
@@ -27,6 +27,19 @@
       "product": "China Loose Garlic",
       "packSizeG": 500,
       "monthlyAmount": 80
+    },
+    {
+      "key": "egg",
+      "ingredientId": "34b69a18-4fe7-807d-8439-fea7f149877f",
+      "ingredientName": "Eggs, Whole, small (1650g), {cheap}",
+      "addedAt": "2026-12-02T09:18:00.739Z",
+      "until": "2026-12-07T09:18:00.739Z",
+      "days": 5,
+      "basis": "weekly buy → flat 5 days (pack size ignored)",
+      "store": "FairPrice",
+      "product": "Pasar Fresh Eggs",
+      "packSizeG": 4950,
+      "monthlyAmount": 23100
     }
   ]
 }
