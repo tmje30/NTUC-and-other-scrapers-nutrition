@@ -1,7 +1,39 @@
 {
   "version": 1,
-  "updatedAt": "2026-11-14T03:44:59.579Z",
+  "updatedAt": "2026-12-02T09:17:56.303Z",
   "entries": [
+    {
+      "id": "peanut-butter-sheng-siong-peanut-butter-crunchy-202612020917",
+      "ingredientId": "37769a18-4fe7-80d2-941c-f245c5336646",
+      "ingredientName": "Peanut butter",
+      "key": "peanut butter",
+      "store": "Sheng Siong",
+      "product": "Peanut Butter - Crunchy",
+      "priceSgd": 3.35,
+      "packSizeG": 510,
+      "unitCount": null,
+      "volumetric": false,
+      "url": "https://shengsiong.com.sg/product/bake-for-you-peanut-butter-crunchy-510-g",
+      "listTitle": "Peanut butter (510g) [Bake For You]",
+      "addedAt": "2026-12-02T09:17:56.303Z",
+      "outcome": "open"
+    },
+    {
+      "id": "tofu-sheng-siong-tau-kwa-202611140344",
+      "ingredientId": "34c69a18-4fe7-80f2-9d0c-eab7c0daa2bf",
+      "ingredientName": "Tau Kwa (Tofu)",
+      "key": "tofu",
+      "store": "Sheng Siong",
+      "product": "Tau Kwa",
+      "priceSgd": 1,
+      "packSizeG": 400,
+      "unitCount": null,
+      "volumetric": false,
+      "url": "https://shengsiong.com.sg/product/tasty-bites-tau-kwa-400-g-3097945",
+      "listTitle": "Tau Kwa (Tofu) (400g) [Tasty Bites]",
+      "addedAt": "2026-11-14T03:44:59.579Z",
+      "outcome": "open"
+    },
     {
       "id": "pure-creameri-butter-sheng-siong-pure-creamery-b-202611140344",
       "ingredientId": "40169a18-4fe7-8117-b88c-d0007c22edeb",
@@ -332,22 +364,6 @@
       "url": "https://shengsiong.com.sg/product/castle-gourmet-rice-cooking-wine-16-alcohol-640-ml",
       "listTitle": "[Sheng Siong] Rice Wine(Cooking)",
       "addedAt": "2026-08-05T06:04:17.778Z",
-      "outcome": "open"
-    },
-    {
-      "id": "tofu-sheng-siong-tau-kwa-202611140344",
-      "ingredientId": "34c69a18-4fe7-80f2-9d0c-eab7c0daa2bf",
-      "ingredientName": "Tau Kwa (Tofu)",
-      "key": "tofu",
-      "store": "Sheng Siong",
-      "product": "Tau Kwa",
-      "priceSgd": 1,
-      "packSizeG": 400,
-      "unitCount": null,
-      "volumetric": false,
-      "url": "https://shengsiong.com.sg/product/tasty-bites-tau-kwa-400-g-3097945",
-      "listTitle": "Tau Kwa (Tofu) (400g) [Tasty Bites]",
-      "addedAt": "2026-11-14T03:44:59.579Z",
       "outcome": "open"
     }
   ]

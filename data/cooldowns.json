@@ -1,88 +1,18 @@
 {
   "version": 1,
-  "updatedAt": "2026-11-14T03:44:59.579Z",
+  "updatedAt": "2026-12-02T09:17:56.303Z",
   "entries": [
     {
-      "key": "rice cooking wine 16 alcohol",
-      "ingredientId": "34c69a18-4fe7-8012-9dcf-cce78ff534fc",
-      "ingredientName": "Rice Cooking Wine - 16% Alcohol",
-      "reason": "ignored",
-      "addedAt": "2026-10-20T11:26:30.568Z",
-      "until": "2026-11-15T16:00:00.000Z",
-      "days": 26,
-      "basis": "ignored from the deals page for 4 weeks — until the start of that week (Mon, SGT)",
-      "store": "Sheng Siong",
-      "product": "Gourmet Rice Cooking Wine - 16% Alcohol",
-      "packSizeG": null,
-      "monthlyAmount": 0
-    },
-    {
-      "key": "soy sauc",
-      "ingredientId": "34c69a18-4fe7-80ae-8ff6-e24b8e4e26dc",
-      "ingredientName": "Soy Sauce (light)",
-      "reason": "ignored",
-      "addedAt": "2026-10-20T11:27:39.726Z",
-      "until": "2026-11-15T16:00:00.000Z",
-      "days": 26,
-      "basis": "ignored from the deals page for 4 weeks — until the start of that week (Mon, SGT)",
-      "store": "Sheng Siong",
-      "product": "Standard Light Soy Sauce",
-      "packSizeG": null,
-      "monthlyAmount": 0
-    },
-    {
-      "key": "brown muscovado sugar",
-      "ingredientId": "34b69a18-4fe7-8079-955e-ef44e9443bac",
-      "ingredientName": "Muscovado Sugar (Brown)",
-      "reason": "ignored",
-      "addedAt": "2026-10-20T11:27:41.048Z",
-      "until": "2026-11-15T16:00:00.000Z",
-      "days": 26,
-      "basis": "ignored from the deals page for 4 weeks — until the start of that week (Mon, SGT)",
-      "store": "FairPrice",
-      "product": "Green Earth Dark Muscovado Sugar",
-      "packSizeG": null,
-      "monthlyAmount": 0
-    },
-    {
-      "key": "green tea",
-      "ingredientId": "34b69a18-4fe7-80f1-8ecb-d764d2abe554",
-      "ingredientName": "Green Tea (50 x 2g)",
-      "reason": "ignored",
-      "addedAt": "2026-10-20T11:27:54.794Z",
-      "until": "2026-11-15T16:00:00.000Z",
-      "days": 26,
-      "basis": "ignored from the deals page for 4 weeks — until the start of that week (Mon, SGT)",
-      "store": "Sheng Siong",
-      "product": "Green Tea",
-      "packSizeG": null,
-      "monthlyAmount": 0
-    },
-    {
-      "key": "chicken thigh",
-      "ingredientId": "39869a18-4fe7-80c6-abc1-d1713f27ac47",
-      "ingredientName": "Chicken thigh, Boneless  [Seara]",
-      "reason": "ignored",
-      "addedAt": "2026-10-20T11:30:33.439Z",
-      "until": "2026-11-15T16:00:00.000Z",
-      "days": 26,
-      "basis": "ignored from the deals page for 4 weeks — until the start of that week (Mon, SGT)",
-      "store": "Sheng Siong",
-      "product": "Frozen Chicken Thighs",
-      "packSizeG": null,
-      "monthlyAmount": 0
-    },
-    {
-      "key": "pure creameri butter",
-      "ingredientId": "40169a18-4fe7-8117-b88c-d0007c22edeb",
-      "ingredientName": "Pure Creamery Butter",
-      "addedAt": "2026-11-14T03:44:53.627Z",
-      "until": "2026-11-28T03:44:53.627Z",
+      "key": "peanut butter",
+      "ingredientId": "37769a18-4fe7-80d2-941c-f245c5336646",
+      "ingredientName": "Peanut butter",
+      "addedAt": "2026-12-02T09:17:56.303Z",
+      "until": "2026-12-16T09:17:56.303Z",
       "days": 14,
       "basis": "no monthly usage → flat 14 days",
       "store": "Sheng Siong",
-      "product": "Pure Creamery Butter",
-      "packSizeG": 250,
+      "product": "Peanut Butter - Crunchy",
+      "packSizeG": 510,
       "monthlyAmount": 0
     },
     {
@@ -97,19 +27,6 @@
       "product": "China Loose Garlic",
       "packSizeG": 500,
       "monthlyAmount": 80
-    },
-    {
-      "key": "tofu",
-      "ingredientId": "34c69a18-4fe7-80f2-9d0c-eab7c0daa2bf",
-      "ingredientName": "Tau Kwa (Tofu)",
-      "addedAt": "2026-11-14T03:44:59.579Z",
-      "until": "2026-11-19T03:44:59.579Z",
-      "days": 5,
-      "basis": "weekly buy → flat 5 days (pack size ignored)",
-      "store": "Sheng Siong",
-      "product": "Tau Kwa",
-      "packSizeG": 400,
-      "monthlyAmount": 2000
     }
   ]
 }
