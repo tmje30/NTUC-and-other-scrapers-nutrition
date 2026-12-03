@@ -219,6 +219,33 @@ jobs:
         with:
           path: public
 
+      # ⚠️⚠️ **The artifact is not visible to the API the moment the upload finishes.**
+      # Four runs between 2026-11-29 and 2026-12-03 died here, in this workflow and in
+      # the vendor sweep that calls it, every one with the same two lines 0.4s apart:
+      # "Artifact github-pages successfully finalized. Artifact ID 15684294460" and then
+      # `deploy-pages` reading "Found 0 artifact(s)". It is a read-after-write race in
+      # the artifacts API, not a broken scan — run 47031978934 had already written 63
+      # prices and 21 discount columns and generated every page. Only the publish was
+      # lost, so the morning message announced that nothing had been checked, which was
+      # false. This step asks the SAME endpoint `deploy-pages` asks, with the same name
+      # filter, and does not move on until it answers.
+      #
+      # ⚠️ It must not fail the job: if the artifact is genuinely missing, the deploy
+      # below says so with the real error. This step only ever waits.
+      - name: Wait until the API can see the artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in $(seq 1 30); do
+            n=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?per_page=100"               -q '[.artifacts[] | select(.name == "github-pages" and .expired == false)] | length'               2>/dev/null || echo 0)
+            if [ "${n:-0}" -ge 1 ]; then
+              echo "the artifact is listed after ${i} attempt(s)"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "::warning::the artifact is still not listed after 60s — deploying anyway"
+
       - name: Deploy to GitHub Pages
         id: deploy
         uses: actions/deploy-pages@v5
