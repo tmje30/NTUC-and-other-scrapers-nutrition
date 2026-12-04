@@ -2,6 +2,7 @@ import "dotenv/config";
 import { describeSlotDecision, recordDiscount, recordVendorPrice } from "../core/ingredient-write.js";
 import {
 	ROUTES,
+	calledFromHere,
 	notionClient,
 	pickCandidate,
 	readScanRows,
@@ -236,10 +237,16 @@ async function main(): Promise<void> {
 
 	/**
 	 * ⚠⚠ **Asked before anything is scanned, because the answer changes how every
-	 * result below should be read.** A foreign address makes Watsons, Carousell and Sheng
-	 * Siong answer as though the items did not exist, and that is indistinguishable in the
-	 * log from a shop that genuinely has nothing — which is how nine dark Watsons days
-	 * passed unnoticed in the fortnight to 2026-12-04.
+	 * result below should be read.** A foreign address makes Watsons answer as though the
+	 * items did not exist, and that is indistinguishable in the log from a shop that
+	 * genuinely has nothing — which is how nine dark Watsons days passed unnoticed in the
+	 * fortnight to 2026-12-04.
+	 *
+	 * ⚠️ **`calledFromHere` is not a nicety — without it this alarm is wrong every single
+	 * morning.** It fires on the shops this process dials itself; Carousell and (in the
+	 * cloud) Sheng Siong go out of `ss-worker` in Singapore no matter where the runner is.
+	 * The first cloud sweep after this shipped warned about Sheng Siong from a US runner
+	 * that had not sent Sheng Siong a single request. See `calledFromHere`.
 	 *
 	 * One HTTP call, 8s ceiling, and a failure is not fatal: `readEgress` returns null and
 	 * the scan runs exactly as before. See `src/core/egress.ts` for the three times a VPN
@@ -247,11 +254,12 @@ async function main(): Promise<void> {
 	 */
 	const egress: EgressFacts | null = await readEgress();
 	console.log(`Calling from: ${egress ? classifyEgress(egress).line : "(could not determine)"}`);
-	const alarm = egressAlarm(egress, routes.map((r) => r.option));
+	const ours = calledFromHere(routes.map((r) => r.option));
+	const alarm = egressAlarm(egress, ours);
 	if (alarm) console.log(alarm);
 
 	/** One line for whatever message this run sends — see `askAboutUncertain`. */
-	const egNote = egressNote(egress, routes.map((r) => r.option));
+	const egNote = egressNote(egress, ours);
 
 	const client = notionClient();
 	// Read once for the whole pass: standing "Don't use" decisions, plus any questions

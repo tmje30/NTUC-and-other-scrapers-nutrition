@@ -111,6 +111,41 @@ const ss =
 			: shengsiongFile;
 
 /**
+ * Which of these shops are fetched with **this process's own address**, and so are the
+ * only ones an egress check can say anything about.
+ *
+ * ⚠️⚠️ **Written after the alarm cried wolf on its first morning in the cloud.** On
+ * 2026-12-04 at 12:08 SGT the daily cloud sweep sent: *"This scan ran from Dulles Town
+ * Center, US, not Singapore. Sheng Siong answer by country…"* — and every word of the
+ * location was true. The conclusion was not. That job sets `SHENGSIONG_VIA_WORKER=1`
+ * (`vendor-sweep.yml:87`), so not one Sheng Siong request left the runner: they go out of
+ * `ss-worker` in Singapore. The warning told the user to check a VPN on a GitHub Actions
+ * runner, which has none, about a shop the runner never called.
+ *
+ * A daily warning that is wrong every day is worse than no warning — it is the exact
+ * cry-wolf failure `egress.ts` was written to avoid, and it would have trained the user
+ * to swipe past the morning it was finally real.
+ *
+ * So the transport, not the shop, decides:
+ *
+ * | shop | transport | address the shop sees |
+ * | --- | --- | --- |
+ * | Carousell | always `ss-worker` | Singapore, wherever this runs |
+ * | Sheng Siong | `ss-worker` / committed file / live DDP | only the live DDP is ours |
+ * | everything else | plain `fetch` or Chrome from here | ours |
+ */
+export function calledFromHere(options: string[]): string[] {
+	return options.filter((o) => {
+		// Always through `ss-worker` — see the ROUTES note; it was never about geography.
+		if (o === "Carousell") return false;
+		// The file reads a committed scan (no request at all); the Worker calls from SG.
+		// Only `SHENGSIONG_LIVE=1` dials Sheng Siong from this machine.
+		if (o === "Sheng Siong") return process.env.SHENGSIONG_LIVE === "1";
+		return true;
+	});
+}
+
+/**
  * ⚠️ **`option` must be the live `Vendor n` select option, not the shop's own name.**
  * `matchVendorOption` compares exactly (normalised), so the supermarket whose module is
  * called `fairprice` is routed as **"NTUC"** — which is what the database says.

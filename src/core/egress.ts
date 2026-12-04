@@ -50,6 +50,12 @@ export function classifyEgress(f: EgressFacts): { hosting: boolean; line: string
  * ⚠️ Keyed on the route `option` exactly as `ROUTES` spells it, because that is what the
  * sweep has in hand. A shop missing from here is not "fine from anywhere" — it is a shop
  * nobody has measured from abroad, so it stays out of the alarm rather than being guessed at.
+ *
+ * ⚠️⚠️ **Being listed here is only half the question — the other half is who made the
+ * call.** Carousell and (in the cloud) Sheng Siong are fetched by `ss-worker` from
+ * Singapore however far away the runner is, so this process's address says nothing about
+ * them. Callers pass the shops they dial THEMSELVES; `calledFromHere` in `vendor-scan.ts`
+ * is what works that out, and skipping it is what produced the false alarm of 2026-12-04.
  */
 export const COUNTRY_SENSITIVE: Record<string, string> = {
 	/**
@@ -75,6 +81,19 @@ export const COUNTRY_SENSITIVE: Record<string, string> = {
 };
 
 /**
+ * Where to send someone who has just been told the address is wrong.
+ *
+ * ⚠️ **"Check whether a VPN is on" is nonsense on a CI runner**, which has no VPN and
+ * cannot be moved to Singapore. Told that on 2026-12-04, the only honest advice is to
+ * route the shop through `ss-worker` or leave it to the laptop sweep.
+ */
+function whatToDo(onCI = process.env.GITHUB_ACTIONS === "true"): string {
+	return onCI
+		? "This is a CI runner — there is no VPN here to switch. The shop needs a Singapore transport (ss-worker) or the laptop's sweep."
+		: "Check whether a VPN is on; that has been the cause three times (2026-07-30, 2026-08-12, 2026-12-04).";
+}
+
+/**
  * The loud block the sweep prints when the address will cost it shops.
  *
  * Returns `null` when there is nothing to say, so the caller can `if (alarm)` without
@@ -84,7 +103,11 @@ export const COUNTRY_SENSITIVE: Record<string, string> = {
  * Siong — that is measured, and it is what put its scan on Cloudflare's SIN colo. Warning
  * about hosting would cry wolf at the one cloud address known to work.
  */
-export function egressAlarm(facts: EgressFacts | null, shopsInScope: string[]): string | null {
+export function egressAlarm(
+	facts: EgressFacts | null,
+	shopsInScope: string[],
+	onCI = process.env.GITHUB_ACTIONS === "true",
+): string | null {
 	// ⚠️ A failed lookup is NOT an alarm. The shops may be perfectly reachable; all we lost
 	// is the ability to say where from. Saying "wrong country" on no evidence would send the
 	// user to their VPN settings over a DNS blip.
@@ -105,21 +128,24 @@ export function egressAlarm(facts: EgressFacts | null, shopsInScope: string[]): 
 		"⚠️",
 		"⚠️  Expect those shops to come back empty or denied, and do NOT read that as the",
 		"⚠️  shop changing, the item being out of stock, or the search term being wrong.",
-		"⚠️  A VPN on this machine is the first thing to check; it has been the cause three",
-		"⚠️  times (2026-07-30, 2026-08-12, 2026-12-04).",
+		`⚠️  ${whatToDo(onCI)}`,
 		"⚠️".repeat(39),
 		"",
 	].join("\n");
 }
 
 /** One line for the Telegram summary, or `null` when the address is fine or unknown. */
-export function egressNote(facts: EgressFacts | null, shopsInScope: string[]): string | null {
-	if (!egressAlarm(facts, shopsInScope)) return null;
+export function egressNote(
+	facts: EgressFacts | null,
+	shopsInScope: string[],
+	onCI = process.env.GITHUB_ACTIONS === "true",
+): string | null {
+	if (!egressAlarm(facts, shopsInScope, onCI)) return null;
 	const affected = shopsInScope.filter((s) => s in COUNTRY_SENSITIVE);
 	return (
 		`⚠️ <b>This scan ran from ${facts!.city || "?"}, ${facts!.country || "?"}, not Singapore.</b> ` +
-		`${affected.join(", ")} answer by country, so treat anything missing from them as unmeasured ` +
-		`rather than absent. Check whether a VPN is on.`
+		`${affected.length === 1 ? `${affected[0]} answers` : `${affected.join(", ")} answer`} by country, ` +
+		`so treat anything missing from them as unmeasured rather than absent. ${whatToDo(onCI)}`
 	);
 }
 

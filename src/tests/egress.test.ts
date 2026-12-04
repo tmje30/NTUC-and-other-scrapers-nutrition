@@ -8,6 +8,7 @@
  */
 import { describe, check, eq } from "./harness.js";
 import { classifyEgress, egressAlarm, egressNote, readEgress, COUNTRY_SENSITIVE } from "../core/egress.js";
+import { calledFromHere, ROUTES } from "../core/vendor-scan.js";
 
 describe("egress — the address a scan calls from");
 
@@ -44,6 +45,50 @@ check("the message says where it ran from", note.includes("London, GB"));
 check("…frames the gap as unmeasured, not absent", note.includes("unmeasured"));
 check("…and is one line, not the console block", !note.includes("\n"));
 check("no message when the address is fine", egressNote(SG_HOME, scope) === null);
+
+// ── the false alarm of 2026-12-04 ───────────────────────────────────────────────────
+// ⚠️⚠️ The morning after the alarm shipped, the cloud sweep told the user their scan ran
+// from Dulles Town Center and that Sheng Siong might be unmeasured — from a runner that
+// sends Sheng Siong through `ss-worker` in Singapore and had not called it once. These
+// pin the two halves of that fix: who is actually dialled, and what advice makes sense
+// on a machine with no VPN.
+const DULLES = { ip: "20.9.1.1", city: "Dulles Town Center", country: "US", org: "AS8075 Microsoft Corporation" };
+check("the cloud sweep's own scope, minus the Worker-routed shops, is silent", egressAlarm(DULLES, ["NTUC", "Guardian", "My Protein"]) === null);
+check("…and silent for the Telegram line too", egressNote(DULLES, ["NTUC", "Guardian", "My Protein"]) === null);
+check("a shop this process really does dial still alarms from Dulles", egressAlarm(DULLES, ["Watsons"]) !== null);
+
+check("on CI the advice does not send anyone to a VPN switch that is not there", !/Check whether a VPN is on/.test(egressAlarm(DULLES, ["Watsons"], true) ?? "x"));
+check("…it points at the Singapore transport instead", /ss-worker/.test(egressAlarm(DULLES, ["Watsons"], true) ?? ""));
+check("off CI the VPN is still the first thing to check", /Check whether a VPN is on/.test(egressAlarm(LONDON_VPN, ["Watsons"], false) ?? ""));
+
+eq("one shop reads as singular", /Watsons answers by country/.test(egressNote(DULLES, ["Watsons"], false) ?? ""), true);
+eq("two shops read as plural", /Watsons, Carousell answer by country/.test(egressNote(DULLES, ["Watsons", "Carousell"], false) ?? ""), true);
+
+// ── who this process actually dials ─────────────────────────────────────────────────
+// ⚠️ The filter that keeps the alarm honest. Carousell is NEVER ours — it goes through
+// `ss-worker` whatever the env — and Sheng Siong is ours only on `SHENGSIONG_LIVE=1`.
+const ALL = ROUTES.map((r) => r.option);
+const withEnv = (env: Record<string, string | undefined>, fn: () => void) => {
+	const before = { ...process.env };
+	Object.assign(process.env, env);
+	try { fn(); } finally { for (const k of Object.keys(env)) { if (before[k] === undefined) delete process.env[k]; else process.env[k] = before[k]; } }
+};
+
+withEnv({ SHENGSIONG_VIA_WORKER: "1", SHENGSIONG_LIVE: undefined }, () => {
+	const ours = calledFromHere(ALL);
+	check("the cloud sweep does not claim Sheng Siong as its own call", !ours.includes("Sheng Siong"));
+	check("…nor Carousell, ever", !ours.includes("Carousell"));
+	check("…but Watsons and NTUC are ours", ours.includes("Watsons") && ours.includes("NTUC"));
+	check("…so a US runner says nothing at all about the cloud shops", egressAlarm(DULLES, calledFromHere(["NTUC", "Sheng Siong", "Guardian", "My Protein", "Carousell"])) === null);
+});
+
+withEnv({ SHENGSIONG_VIA_WORKER: undefined, SHENGSIONG_LIVE: "1" }, () => {
+	check("on the live DDP path Sheng Siong IS our own call", calledFromHere(ALL).includes("Sheng Siong"));
+});
+
+withEnv({ SHENGSIONG_VIA_WORKER: undefined, SHENGSIONG_LIVE: undefined }, () => {
+	check("reading the committed file is not our call either", !calledFromHere(ALL).includes("Sheng Siong"));
+});
 
 // ── the table itself ────────────────────────────────────────────────────────────────
 check("every country-sensitive shop carries its evidence", Object.values(COUNTRY_SENSITIVE).every((w) => /Measured \d{4}-\d{2}-\d{2}/.test(w)));
