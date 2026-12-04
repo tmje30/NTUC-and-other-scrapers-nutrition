@@ -1,6 +1,6 @@
 import type { StoreModule, StoreProduct } from "./types.js";
 import { marketplaceSize } from "../marketplace-size.js";
-import { evaluateInPage } from "../browser-cdp.js";
+import { evaluateInPage, edgeDenyReason } from "../browser-cdp.js";
 
 /**
  * Watsons Singapore — the second quote for the toothpaste and skincare rows.
@@ -150,6 +150,24 @@ class Watsons implements StoreModule {
 			pollMs: 400,
 		});
 		const rows = (res.value as RawCard[]) ?? [];
+
+		// ⚠️⚠️ **Zero cards is ambiguous here, and the ambiguity hid nine dark days.**
+		// Watsons is behind Akamai, and when the edge denies the calling address it still
+		// answers with a PAGE — a 380-byte "Access Denied" — which has no product cards in
+		// it. The extractor returns `[]`, `vendor-scan` prints "no results", and that is the
+		// exact wording it uses for a shop that simply does not stock the item. Counted in
+		// `vendor-sweep.log` on 2026-12-04: nine of the previous fourteen daily runs had all
+		// 15 Watsons searches come back "no results" while the other five had all 9 find
+		// products — and no day looked wrong in the log. See `edgeDenyReason` for the
+		// measurement and for why a VPN on this laptop is the first thing to check.
+		//
+		// Throwing turns it into `✗ failed:` in the scan log and stops the remaining search
+		// terms for the row, which would each only be denied again.
+		if (!rows.length) {
+			const denied = edgeDenyReason(res, "Watsons");
+			if (denied) throw new Error(denied);
+		}
+
 		const out: StoreProduct[] = [];
 		const seen = new Set<string>();
 		for (const c of rows) {

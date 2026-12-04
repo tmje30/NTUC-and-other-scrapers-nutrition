@@ -120,6 +120,73 @@ export interface PageResult {
 }
 
 /**
+ * Is this page an Akamai/CDN **edge deny** rather than the site itself?
+ *
+ * ⚠️⚠️ **An edge deny arrives as a page, so a scraper reads it as an empty shop.**
+ * Measured 2026-12-04: `https://www.watsons.com.sg/` and `/search?text=sensodyne` both
+ * returned HTTP 403, ~380 bytes, `server=AkamaiGHost`, body "Access Denied … you don't
+ * have permission to access … on this server" with an `errors.edgesuite.net` reference —
+ * the HOMEPAGE as well as the search, to plain curl and to a real headed Chrome alike.
+ * Nothing on that page matches a product selector, so the extractor returns `[]` and the
+ * scan prints "no results" — the same words it prints for a shop that genuinely does not
+ * stock the item.
+ *
+ * ⚠️⚠️ **That ambiguity hid nine dark days out of fourteen.** Counted from
+ * `~/shengsiong-runner/vendor-sweep.log` on 2026-12-04: Watsons alternates between all
+ * 15 of its searches returning "no results" (11-21, 11-22, 11-25, 11-27, 11-28, 11-29,
+ * 12-01, 12-03, 12-04) and all 9 of them finding products (11-23, 11-24, 11-26, 11-30,
+ * 12-02). Every dark day looked exactly like five rows whose shop was out of stock, and
+ * nothing in the log or the morning digest said otherwise.
+ *
+ * ⚠️ **On 12-04 the observed cause was this laptop's own egress, not Watsons.**
+ * `npm run vendor-probe -- --only watsons` reported the call leaving from
+ * 173.239.201.141 · London, GB · AS212238 Datacamp Limited — a datacenter/VPN range,
+ * which Akamai denies outright, and which Carousell refuses on country as well (3 of its
+ * searches failed in the same run). A VPN left on is therefore the FIRST thing to check,
+ * and `vendor-probe` is what prints the address. That it also explains the earlier dark
+ * days is an inference — only 12-04 was measured.
+ *
+ * The deny page's `<title>` is the signal, and it is already in `PageResult` — no extra
+ * round trip. Callers that get `[]` should ask this before reporting an empty search,
+ * and THROW on a non-null answer so the scan prints `✗ failed:` instead.
+ *
+ * ⚠️ An address-based deny is not a bot score: a headed window, a warmed profile or
+ * cookies cannot talk it round (the same conclusion `vendor-probe.ts` reached for
+ * FairPrice). Only the address changes the answer.
+ */
+export function edgeDenyReason(
+	res: { url: string; title: string },
+	/** The shop's name, so the thrown message reads as a sentence in the scan log. */
+	shop = "the site",
+): string | null {
+	const title = (res.title || "").trim();
+	/**
+	 * ⚠️ **Anchored at BOTH ends, and a test is why.** The first version of this matched
+	 * any title STARTING with the deny words, which reported a shop page for black rice —
+	 * `"Forbidden Rice 1kg | Watsons Singapore"` — as a CDN block. That is the expensive
+	 * direction to be wrong in: a false deny blames the network for an empty search and
+	 * nobody looks at the search term. Each pattern below is the whole title the product
+	 * actually serves, with only the part it appends left open.
+	 */
+	const DENY_TITLES = [
+		/^access denied$/i, // Akamai's edge deny — what Watsons serves, verbatim
+		/^(\d{3} )?forbidden$/i, // a bare origin or CDN 403 page
+		/^request unsuccessful\./i, // Imperva/Incapsula, which appends an incident id
+		/^attention required! \|/i, // Cloudflare's block page
+	];
+	if (!DENY_TITLES.some((re) => re.test(title))) return null;
+	return (
+		`${shop} refused us at the CDN edge — it served "${title}" instead of the page ` +
+		`(${res.url}). This is NOT an empty search result and NOT this item missing: the ` +
+		`address is blocked, so every page of the site answers the same way. CHECK FIRST ` +
+		`WHETHER A VPN IS ON — Akamai denies datacenter ranges outright, and on 2026-12-04 ` +
+		`this was a London VPN exit on the scanning laptop. \`npm run vendor-probe -- ` +
+		`"anything" --only watsons\` prints the address the call leaves from. A headed ` +
+		`window and cookies cannot fix an address-based deny; only the address can.`
+	);
+}
+
+/**
  * Open `url` in a real Chrome and evaluate `expression` in the page.
  *
  * `expression` is a STRING evaluated in the page context — it closes over nothing from

@@ -193,6 +193,11 @@ jobs:
       - run: npm ci
 
       - name: Scan stores and build the deals page
+        # ⚠️ The id is load-bearing for the failure notifier below: it is how the message
+        # can say "the prices are in, only the publish failed" instead of "nothing is
+        # working". Renaming or removing it silently returns that branch to the old,
+        # overstated wording — `steps.scan.outcome` just goes empty, which is not `success`.
+        id: scan
         run: npm run build-site
         env:
           NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
@@ -285,6 +290,8 @@ jobs:
           # The deploy's own outcome, so the message below can tell the two cases apart.
           DEPLOYED: ${{ steps.deploy.outcome == 'success' }}
           PAGE_URL: ${{ steps.deploy.outputs.page_url }}
+          # And the scan's, for the third case: prices written, publish lost.
+          SCANNED: ${{ steps.scan.outcome }}
         run: |
           # ⚠️ A drill says so IN THE MESSAGE. A test that arrives looking like a
           # real outage teaches the reader to distrust the alarm, which costs more
@@ -307,6 +314,25 @@ jobs:
           <a href=\"${RUN_URL}\">What broke →</a>
 
           <a href=\"${PAGE_URL}list.html\">Open the list →</a>"
+          # ⚠️⚠️ **"Nothing is working" was flatly false for a whole class of failure:
+          # the scan wrote every price and only the PUBLISH died.** Seen 2026-12-03 in run
+          # 47031978934 — 63 prices written, 21 discount columns, every page generated —
+          # and then `deploy-pages` read "Found 0 artifact(s)" (the read-after-write race
+          # the wait step above now covers). The morning message announced that no prices
+          # had been checked. They had, and they were already in Notion. It is also a
+          # different thing to DO: there is nothing to re-run for the data, and the pages
+          # catch up by themselves on the next run.
+          #
+          # ⚠️ `PAGE_URL` is empty in this branch — a failed deploy has no outputs — so the
+          # link falls back to the same default `src/core/config.ts` uses for SITE_URL.
+          elif [ "${SCANNED}" = "success" ]; then
+            TEXT="⚠️ <b>Today's prices are in — publishing them failed.</b>
+          Every shop was checked and the prices are recorded in Notion as normal. Only the
+          public pages could not be updated, so they still show yesterday's numbers, and
+          there is no deals digest this morning. Nothing needs re-running for the data.
+          <a href=\"${RUN_URL}\">What broke →</a>
+
+          <a href=\"${PAGE_URL:-https://tmje30.github.io/NTUC-and-other-scrapers-nutrition/}list.html\">Open the list (yesterday's) →</a>"
           else
             TEXT="🛑 <b>The grocery scan failed — nothing is working.</b>
           No prices were checked today, so there is no deals list and no page update.
