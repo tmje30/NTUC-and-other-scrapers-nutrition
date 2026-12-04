@@ -24,6 +24,7 @@
 import { marketplaceSize, cheapestPlausible } from "../core/marketplace-size.js";
 import { evaluateInPage } from "../core/browser-cdp.js";
 import { myprotein } from "../core/stores/myprotein.js";
+import { classifyEgress, readEgress } from "../core/egress.js";
 
 const UA =
 	"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36";
@@ -371,37 +372,21 @@ async function probeWatsons(term: string): Promise<ProbeResult> {
 }
 
 /**
- * Where this process actually appears to come from.
+ * The "Calling from:" line, printed on every probe run.
  *
- * ⚠️ Worth printing on every run, because "blocked" means two different things. Watsons
- * denies datacenter IPs at the Akamai edge while FairPrice and Guardian serve them happily,
- * so the SAME probe gives opposite answers from a cloud shell and from the user's laptop —
- * and without this line you cannot tell which result you are looking at. This is the same
- * split that forced the Sheng Siong scan onto a residential runner in the first place.
+ * ⚠ Worth printing every time, because "blocked" means two different things. Watsons
+ * denies datacenter addresses at the Akamai edge while FairPrice and Guardian serve them
+ * happily, so the SAME probe gives opposite answers from a cloud shell and from the user's
+ * laptop — and without this line you cannot tell which result you are looking at.
+ *
+ * The classifier itself lives in `src/core/egress.ts`, because the daily sweep needs it too.
+ * It used to live here, privately, which is exactly why nine dark Watsons days went unseen:
+ * the only thing that could spot a foreign address ran solely when a human already suspected
+ * one.
  */
-async function egress(): Promise<string> {
-	try {
-		const ctl = new AbortController();
-		const t = setTimeout(() => ctl.abort(), 8000);
-		const res = await fetch("https://ipinfo.io/json", { signal: ctl.signal });
-		clearTimeout(t);
-		const d: any = await res.json();
-		const org = String(d.org ?? "");
-		// ⚠️ Match on what an ISP CALLS ITSELF, not on a list of brand names. The first version
-		// of this checked for "m1 " and duly flagged `AS4773 MobileOne Ltd. Mobile/Internet
-		// Service Provider Singapore` — the user's actual home connection — as a datacenter.
-		// A false alarm here is expensive: it tells you to distrust the one result that is real.
-		const isp = /internet service provider|broadband|telecom|mobile|fibre|fiber|cable|singtel|starhub|mobileone|myrepublic|simba/i.test(org);
-		const hosting = /datacamp|cdn77|digitalocean|linode|ovh|hetzner|amazon|aws|google cloud|azure|vultr|m247|choopa|leaseweb|hosting|vpn/i.test(org);
-		const warn = hosting || !isp;
-		return `${d.ip} · ${d.city ?? "?"}, ${d.country ?? "?"} · ${org}${
-			warn
-				? "  ⚠️ looks like a DATACENTER/VPN address — some shops deny these outright, so a 403 here may say nothing about the shop"
-				: "  ✓ residential/ISP address"
-		}`;
-	} catch {
-		return "(could not determine)";
-	}
+async function describeEgress(): Promise<string> {
+	const facts = await readEgress();
+	return facts ? classifyEgress(facts).line : "(could not determine)";
 }
 
 async function probeCarousellFetch(term: string): Promise<ProbeResult> {
@@ -680,7 +665,7 @@ async function main(): Promise<void> {
 	const wanted = (name: string) => !only.length || only.some((o) => name.toLowerCase().includes(o));
 
 	console.log(`\nVendor probe — term: "${term}"${useBrowser ? "  (+browser tier)" : ""}`);
-	console.log(`Calling from: ${await egress()}`);
+	console.log(`Calling from: ${await describeEgress()}`);
 	console.log("Writes nothing. Reports whether each shop can yield a price AND a pack size.\n" + "─".repeat(78));
 
 	const jobs: Promise<ProbeResult>[] = [];

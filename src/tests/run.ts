@@ -24,6 +24,7 @@ import "./grocery-list.test.js";
 import "./vendor-slots.test.js";
 import "./carousell.test.js";
 import "./edge-deny.test.js";
+import "./egress.test.js";
 import "./myprotein.test.js";
 import "./vendor-scan.test.js";
 import "./vendor-review.test.js";

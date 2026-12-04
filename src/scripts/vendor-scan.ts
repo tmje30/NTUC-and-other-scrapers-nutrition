@@ -53,6 +53,7 @@ import {
 import { cooldownKey } from "../core/cooldown.js";
 import { renderReviewPage } from "../core/review-page.js";
 import { escapeHtml, formatWeightGaps, sendHtml, type WeightGapNote } from "../core/telegram.js";
+import { classifyEgress, egressAlarm, egressNote, readEgress, type EgressFacts } from "../core/egress.js";
 import { config } from "../core/config.js";
 import { commitAndPushData } from "../core/git-data-push.js";
 import { mkdir, writeFile } from "node:fs/promises";
@@ -232,6 +233,25 @@ async function main(): Promise<void> {
 			`\n${doWrite ? "⚠️  --write: prices WILL be recorded in Notion." : "Report only — nothing will be written."}\n` +
 			"─".repeat(78),
 	);
+
+	/**
+	 * ⚠⚠ **Asked before anything is scanned, because the answer changes how every
+	 * result below should be read.** A foreign address makes Watsons, Carousell and Sheng
+	 * Siong answer as though the items did not exist, and that is indistinguishable in the
+	 * log from a shop that genuinely has nothing — which is how nine dark Watsons days
+	 * passed unnoticed in the fortnight to 2026-12-04.
+	 *
+	 * One HTTP call, 8s ceiling, and a failure is not fatal: `readEgress` returns null and
+	 * the scan runs exactly as before. See `src/core/egress.ts` for the three times a VPN
+	 * was mistaken for a shop's policy.
+	 */
+	const egress: EgressFacts | null = await readEgress();
+	console.log(`Calling from: ${egress ? classifyEgress(egress).line : "(could not determine)"}`);
+	const alarm = egressAlarm(egress, routes.map((r) => r.option));
+	if (alarm) console.log(alarm);
+
+	/** One line for whatever message this run sends — see `askAboutUncertain`. */
+	const egNote = egressNote(egress, routes.map((r) => r.option));
 
 	const client = notionClient();
 	// Read once for the whole pass: standing "Don't use" decisions, plus any questions
@@ -1045,7 +1065,7 @@ async function main(): Promise<void> {
 		);
 	}
 
-	await askAboutUncertain(toAsk, review, written, gaps, questionsDropped, moves, reconfirmed, visited);
+	await askAboutUncertain(toAsk, review, written, gaps, questionsDropped, moves, reconfirmed, visited, egNote);
 
 	console.log(
 		`\n${"─".repeat(78)}\n` +
@@ -1095,7 +1115,17 @@ async function askAboutUncertain(
 	reconfirmed: number,
 	/** The row×shop pairs this run actually scanned — see `mergeVendorReview`. */
 	visited: Set<string>,
+	/**
+	 * ⚠⚠ **The "this ran from the wrong country" line, or null.**
+	 *
+	 * It rides along on whatever message this run was already sending rather than arriving
+	 * as a second notification — "one page, one message" is what keeps the bot un-muted,
+	 * and it is the same rule the weight gaps follow. The exception is the last send site:
+	 * see the note there.
+	 */
+	egNote: string | null,
 ): Promise<void> {
+	const withEgress = (body: string) => (egNote ? `${egNote}\n\n${body}` : body);
 	// ⚠️ **A report-only run writes NOTHING — not Notion, and not this file either.**
 	// It has already printed every reason to the console, which is what it was run for.
 	// Persisting a queue would make `npm run vendor-scan` with no flags leave state
@@ -1170,7 +1200,7 @@ async function askAboutUncertain(
 		// suppressed. The bare gaps note stays gated, because that one IS a standing nag.
 		if (movesText || (gaps.length && !noAsk)) {
 			try {
-				await sendHtml(movesText ? movesText + formatWeightGaps(gaps) : `🧾 Nothing needed your call.${formatWeightGaps(gaps)}`);
+				await sendHtml(withEgress(movesText ? movesText + formatWeightGaps(gaps) : `🧾 Nothing needed your call.${formatWeightGaps(gaps)}`));
 			} catch (e) {
 				console.log(`⚠️  Could not send the price-book note (${(e as Error).message}).`);
 			}
@@ -1260,7 +1290,7 @@ async function askAboutUncertain(
 		// itself news, but a cheaper price is. Not gated on `--no-ask`, same reasoning.
 		if (movesText) {
 			try {
-				await sendHtml(movesText + formatWeightGaps(gaps));
+				await sendHtml(withEgress(movesText + formatWeightGaps(gaps)));
 			} catch (e) {
 				console.log(`⚠️  Could not send the price-book note (${(e as Error).message}).`);
 			}
@@ -1291,11 +1321,28 @@ async function askAboutUncertain(
 		console.log(`\n${toAsk.length} pick(s) queued for review — not sent (--no-ask). The page IS published.`);
 	}
 
-	if (!parts.length) return;
+	/**
+	 * ⚠⚠ **A wrong-country run can have nothing to say, and that is the whole bug.**
+	 * The shops that answer by country are the ones that would have produced the news, so
+	 * `parts` comes back empty and the sweep used to return in silence — exactly how the
+	 * fortnight to 2026-12-04 passed with Watsons dark. The address note is worth a message
+	 * of its own in that case, and only in that case.
+	 */
+	if (!parts.length) {
+		if (egNote) {
+			try {
+				await sendHtml(egNote);
+				console.log(`📨 Nothing to report, but sent the address warning.`);
+			} catch (e) {
+				console.log(`⚠️  Could not send the address warning (${(e as Error).message}).`);
+			}
+		}
+		return;
+	}
 	try {
 		// Gaps appended here rather than inside the pure renderers, which deliberately know
 		// nothing about the Telegram client.
-		await sendHtml(parts.join("\n\n") + formatWeightGaps(gaps));
+		await sendHtml(withEgress(parts.join("\n\n") + formatWeightGaps(gaps)));
 		console.log(`📨 Sent one message to Telegram.`);
 	} catch (e) {
 		console.log(`⚠️  Could not send the message (${(e as Error).message}).`);
