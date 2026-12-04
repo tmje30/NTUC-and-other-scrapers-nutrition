@@ -52,7 +52,24 @@ export function classifyEgress(f: EgressFacts): { hosting: boolean; line: string
  * nobody has measured from abroad, so it stays out of the alarm rather than being guessed at.
  */
 export const COUNTRY_SENSITIVE: Record<string, string> = {
-	Watsons: "Akamai edge-denies the address outright (403 from errors.edgesuite.net, no Bot Manager cookies). Measured 2026-08-05 and 2026-12-04.",
+	/**
+	 * ⚠⚠ **COUNTRY, and now measured four ways.** Akamai denies the address itself — a flat
+	 * 403 with the `errors.edgesuite.net` body and no Bot Manager cookies ever set, so the
+	 * client is never even scored. Four addresses:
+	 *
+	 *   2026-08-05  foreign datacenter          403
+	 *   2026-08-11  SG datacenter (Datacamp)    200   ← recorded then as an open question
+	 *   2026-12-04  foreign VPN (London)        403
+	 *   2026-12-04  SG VPN (F.N.S. Holdings)    200   ← settles it: the variable is COUNTRY
+	 *
+	 * ⚠ **One exception, measured the same day: Cloudflare's own SIN colo gets 403.** A
+	 * throwaway Worker confirmed to be running in Singapore (`req.cf.colo === "SIN"`) was
+	 * denied on all three of robots.txt, `/` and `/search`. So "Singapore" is not sufficient
+	 * on its own — Cloudflare's egress ranges are separately blocked, which is why the trick
+	 * that rescued Sheng Siong cannot be reused here. A plain SG address, VPN exit or VPS,
+	 * is what works.
+	 */
+	Watsons: "Akamai edge-denies foreign addresses outright (403 from errors.edgesuite.net, no Bot Manager cookies). A Singapore address gets 200 — except Cloudflare's own ranges, which are blocked separately. Measured 2026-08-05, 2026-08-11, and twice on 2026-12-04.",
 	Carousell: "Cloudflare refuses non-SG callers and says so in the body. Measured 2026-12-04 — 3 failures in the same sweep as the Watsons deny.",
 	"Sheng Siong": "Incapsula challenges foreign callers; it was never about residential vs datacenter. Measured 2026-08-11 across three addresses.",
 };
