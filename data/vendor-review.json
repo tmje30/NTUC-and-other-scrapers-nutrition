@@ -1,76 +1,7 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-06T04:08:07.843Z",
+  "updatedAt": "2026-12-07T02:03:21.555Z",
   "pending": [
-    {
-      "token": "ngpnu6",
-      "ingredientId": "37369a18-4fe7-809b-b3bb-cc640507e5a9",
-      "ingredientName": "Creatine monohydrate [California gold]",
-      "key": "creatin monohydrat",
-      "unitType": "By Gram",
-      "category": "Suppliments",
-      "vendor": "Iherb",
-      "slotN": 1,
-      "brand": "california gold",
-      "priceSgd": 41.66,
-      "size": 997.9,
-      "url": "https://sg.iherb.com/pr/california-gold-nutrition-sport-creatine-monohydrate-unflavored-2-2-lbs-1-kg/143718",
-      "itemName": "California Gold Nutrition, Sport, Creatine Monohydrate, Unflavored, 2.2 lbs (1 kg)",
-      "statedSize": "998g",
-      "recorded": {
-        "url": "https://sg.iherb.com/pr/vitamatic-creatine-monohydrate-micronized-powder-unflavored-35-274-oz-1-kg/160683",
-        "itemName": "Vitamatic, Creatine Monohydrate, Micronized Powder, Unflavored, 35.274 oz (1 kg)",
-        "priceSgd": 29.97,
-        "size": 1000,
-        "vendor": "Iherb"
-      },
-      "perLabel": "$41.75/kg",
-      "reasons": [
-        {
-          "kind": "dearer-than-recorded",
-          "recordedPer": 29.97,
-          "foundPer": 41.747670107225176,
-          "perWord": "kg",
-          "vendor": "Iherb",
-          "note": "DEARER than the Iherb price already recorded: $29.97 / 1000g = $29.97/kg → $41.66 / 997.9g = $41.75/kg. Not written — accept only if the old price is gone."
-        }
-      ],
-      "rank": 0,
-      "askedAt": "2026-12-06T02:02:40.428Z"
-    },
-    {
-      "token": "83kxrj",
-      "ingredientId": "37369a18-4fe7-80d1-91ef-eb21cedf53ae",
-      "ingredientName": "Omega 3 800 [california gold] (1000-1100 mg)",
-      "key": "omega3 800",
-      "unitType": "By Unit",
-      "category": "Suppliments",
-      "vendor": "Iherb",
-      "slotN": 1,
-      "brand": "california gold",
-      "priceSgd": 57.47,
-      "size": 240,
-      "url": "https://sg.iherb.com/pr/olympian-labs-omega-3-240-softgels-1-000-mg-per-softgel/10128",
-      "itemName": "Olympian Labs, Omega-3, 240 Softgels (1,000 mg per Softgel)",
-      "statedSize": "240 pcs",
-      "recorded": {
-        "url": "https://sg.iherb.com/pr/revive-omega-3-120-softgels-1-000-mg-per-softgel/137232",
-        "itemName": "Revive, Omega 3, 120 Softgels (1,000 mg per Softgel)",
-        "priceSgd": 45.2,
-        "size": 120,
-        "vendor": "Iherb"
-      },
-      "perLabel": "$2.39/10 pc",
-      "reasons": [
-        {
-          "kind": "brand-unconfirmed",
-          "brand": "california gold",
-          "note": "this row names california gold and the product does not say so — a supplement is only recorded without asking when the brand matches. Accept if it is the right thing."
-        }
-      ],
-      "rank": 0,
-      "askedAt": "2026-12-06T02:02:53.722Z"
-    },
     {
       "token": "902x9b",
       "ingredientId": "3b269a18-4fe7-812a-9fc3-d81551f626c6",
@@ -1300,6 +1231,75 @@
       ],
       "rank": 0,
       "askedAt": "2026-12-06T04:08:07.843Z"
+    },
+    {
+      "token": "ngpnu6",
+      "ingredientId": "37369a18-4fe7-809b-b3bb-cc640507e5a9",
+      "ingredientName": "Creatine monohydrate [California gold]",
+      "key": "creatin monohydrat",
+      "unitType": "By Gram",
+      "category": "Suppliments",
+      "vendor": "Iherb",
+      "slotN": 1,
+      "brand": "california gold",
+      "priceSgd": 41.7,
+      "size": 997.9,
+      "url": "https://sg.iherb.com/pr/california-gold-nutrition-sport-creatine-monohydrate-unflavored-2-2-lbs-1-kg/143718",
+      "itemName": "California Gold Nutrition, Sport, Creatine Monohydrate, Unflavored, 2.2 lbs (1 kg)",
+      "statedSize": "998g",
+      "recorded": {
+        "url": "https://sg.iherb.com/pr/vitamatic-creatine-monohydrate-micronized-powder-unflavored-35-274-oz-1-kg/160683",
+        "itemName": "Vitamatic, Creatine Monohydrate, Micronized Powder, Unflavored, 35.274 oz (1 kg)",
+        "priceSgd": 29.97,
+        "size": 1000,
+        "vendor": "Iherb"
+      },
+      "perLabel": "$41.79/kg",
+      "reasons": [
+        {
+          "kind": "dearer-than-recorded",
+          "recordedPer": 29.97,
+          "foundPer": 41.7877542839964,
+          "perWord": "kg",
+          "vendor": "Iherb",
+          "note": "DEARER than the Iherb price already recorded: $29.97 / 1000g = $29.97/kg → $41.70 / 997.9g = $41.79/kg. Not written — accept only if the old price is gone."
+        }
+      ],
+      "rank": 0,
+      "askedAt": "2026-12-07T02:03:01.228Z"
+    },
+    {
+      "token": "83kxrj",
+      "ingredientId": "37369a18-4fe7-80d1-91ef-eb21cedf53ae",
+      "ingredientName": "Omega 3 800 [california gold] (1000-1100 mg)",
+      "key": "omega3 800",
+      "unitType": "By Unit",
+      "category": "Suppliments",
+      "vendor": "Iherb",
+      "slotN": 1,
+      "brand": "california gold",
+      "priceSgd": 57.51,
+      "size": 240,
+      "url": "https://sg.iherb.com/pr/olympian-labs-omega-3-240-softgels-1-000-mg-per-softgel/10128",
+      "itemName": "Olympian Labs, Omega-3, 240 Softgels (1,000 mg per Softgel)",
+      "statedSize": "240 pcs",
+      "recorded": {
+        "url": "https://sg.iherb.com/pr/revive-omega-3-120-softgels-1-000-mg-per-softgel/137232",
+        "itemName": "Revive, Omega 3, 120 Softgels (1,000 mg per Softgel)",
+        "priceSgd": 45.2,
+        "size": 120,
+        "vendor": "Iherb"
+      },
+      "perLabel": "$2.40/10 pc",
+      "reasons": [
+        {
+          "kind": "brand-unconfirmed",
+          "brand": "california gold",
+          "note": "this row names california gold and the product does not say so — a supplement is only recorded without asking when the brand matches. Accept if it is the right thing."
+        }
+      ],
+      "rank": 0,
+      "askedAt": "2026-12-07T02:03:21.555Z"
     }
   ],
   "rejected": [
@@ -1415,8 +1415,8 @@
     }
   ],
   "moves": {
-    "generatedAt": "2026-12-06T04:08:07.844Z",
-    "reconfirmed": 63,
+    "generatedAt": "2026-12-07T02:03:21.880Z",
+    "reconfirmed": 1,
     "moves": []
   }
 }
