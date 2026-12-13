@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-12T04:30:50.493Z",
+  "updatedAt": "2026-12-13T02:02:39.403Z",
   "pending": [
     {
       "token": "902x9b",
@@ -1255,7 +1255,7 @@
         }
       ],
       "rank": 1,
-      "askedAt": "2026-12-12T04:29:21.563Z"
+      "askedAt": "2026-12-13T02:01:47.167Z"
     },
     {
       "token": "8luj0m",
@@ -1286,7 +1286,7 @@
         }
       ],
       "rank": 2,
-      "askedAt": "2026-12-12T04:29:21.564Z"
+      "askedAt": "2026-12-13T02:01:47.169Z"
     },
     {
       "token": "hm5cxf",
@@ -1317,7 +1317,7 @@
         }
       ],
       "rank": 0,
-      "askedAt": "2026-12-12T04:29:21.565Z"
+      "askedAt": "2026-12-13T02:01:47.170Z"
     },
     {
       "token": "5ldnzc",
@@ -1353,7 +1353,7 @@
         }
       ],
       "rank": 0,
-      "askedAt": "2026-12-12T04:30:09.519Z"
+      "askedAt": "2026-12-13T02:02:26.285Z"
     },
     {
       "token": "mlrg3f",
@@ -1389,7 +1389,7 @@
         }
       ],
       "rank": 0,
-      "askedAt": "2026-12-12T04:30:12.204Z"
+      "askedAt": "2026-12-13T02:02:28.571Z"
     },
     {
       "token": "ngpnu6",
@@ -1401,7 +1401,7 @@
       "vendor": "Iherb",
       "slotN": 1,
       "brand": "california gold",
-      "priceSgd": 41.7,
+      "priceSgd": 41.76,
       "size": 997.9,
       "url": "https://sg.iherb.com/pr/california-gold-nutrition-sport-creatine-monohydrate-unflavored-2-2-lbs-1-kg/143718",
       "itemName": "California Gold Nutrition, Sport, Creatine Monohydrate, Unflavored, 2.2 lbs (1 kg)",
@@ -1413,19 +1413,19 @@
         "size": 1000,
         "vendor": "Iherb"
       },
-      "perLabel": "$41.79/kg",
+      "perLabel": "$41.85/kg",
       "reasons": [
         {
           "kind": "dearer-than-recorded",
           "recordedPer": 29.97,
-          "foundPer": 41.7877542839964,
+          "foundPer": 41.84788054915322,
           "perWord": "kg",
           "vendor": "Iherb",
-          "note": "DEARER than the Iherb price already recorded: $29.97 / 1000g = $29.97/kg → $41.70 / 997.9g = $41.79/kg. Not written — accept only if the old price is gone."
+          "note": "DEARER than the Iherb price already recorded: $29.97 / 1000g = $29.97/kg → $41.76 / 997.9g = $41.85/kg. Not written — accept only if the old price is gone."
         }
       ],
       "rank": 0,
-      "askedAt": "2026-12-12T04:30:17.989Z"
+      "askedAt": "2026-12-13T02:02:31.767Z"
     },
     {
       "token": "83kxrj",
@@ -1437,7 +1437,7 @@
       "vendor": "Iherb",
       "slotN": 1,
       "brand": "california gold",
-      "priceSgd": 57.52,
+      "priceSgd": 57.6,
       "size": 240,
       "url": "https://sg.iherb.com/pr/olympian-labs-omega-3-240-softgels-1-000-mg-per-softgel/10128",
       "itemName": "Olympian Labs, Omega-3, 240 Softgels (1,000 mg per Softgel)",
@@ -1458,58 +1458,7 @@
         }
       ],
       "rank": 0,
-      "askedAt": "2026-12-12T04:30:27.904Z"
-    },
-    {
-      "token": "beqo68",
-      "ingredientId": "37369a18-4fe7-80c0-bae0-f52639895b21",
-      "ingredientName": "whey (Essential) [MyProtein]",
-      "key": "whei",
-      "unitType": "By Gram",
-      "category": "Protein Powder",
-      "vendor": "Carousell",
-      "slotN": 2,
-      "brand": "myprotein",
-      "priceSgd": 125.1,
-      "size": 20,
-      "url": "https://www.carousell.sg/p/momentous-essential-grass-fed-whey-protein-powder-20g-whey-isolate-protein-nsf-certified-gluten-free-25-servings-for-essential-everyday-use-unflavored-unflavoured-25-servings-pack-of-1-1438086257/",
-      "itemName": "momentous essential grass fed whey protein powder 20g whey isolate protein nsf certified gluten free 25 servings for essential everyday use unflavored unflavoured 25 servings pack of 1",
-      "statedSize": "20g",
-      "recorded": {
-        "url": "https://www.carousell.sg/p/myprotein-meal-replacement-whey-2-5kg-salted-caramel-1456566667/",
-        "itemName": "myprotein meal replacement whey 2.5kg salted caramel",
-        "priceSgd": 80,
-        "size": 2500,
-        "vendor": "Carousell"
-      },
-      "perLabel": "$6255.00/kg",
-      "reasons": [
-        {
-          "kind": "brand-unconfirmed",
-          "brand": "myprotein",
-          "note": "this row names myprotein and the product does not say so — a supplement is only recorded without asking when the brand matches. Accept if it is the right thing."
-        },
-        {
-          "kind": "dearer-than-recorded",
-          "recordedPer": 32,
-          "foundPer": 6255,
-          "perWord": "kg",
-          "vendor": "Carousell",
-          "note": "DEARER than the Carousell price already recorded: $80.00 / 2500g = $32.00/kg → $125.10 / 20g = $6255.00/kg. Not written — accept only if the old price is gone."
-        },
-        {
-          "kind": "undercut",
-          "rejected": 1,
-          "note": "1 cheaper listing was rejected as implausible"
-        },
-        {
-          "kind": "outlier",
-          "factor": 164.60526315789474,
-          "note": "164.6× DEARER than this row's other shop"
-        }
-      ],
-      "rank": 0,
-      "askedAt": "2026-12-12T04:30:50.493Z"
+      "askedAt": "2026-12-13T02:02:39.403Z"
     }
   ],
   "rejected": [
@@ -1625,7 +1574,7 @@
     }
   ],
   "moves": {
-    "generatedAt": "2026-12-12T04:30:50.495Z",
+    "generatedAt": "2026-12-13T02:02:50.221Z",
     "reconfirmed": 5,
     "moves": []
   }
