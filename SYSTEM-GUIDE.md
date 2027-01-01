@@ -1,6 +1,6 @@
 # Grocery Deal Scraper — System Guide
 
-*Last updated: 2027-01-01 · Covers changes through commit 2d39f39*
+*Last updated: 2027-01-01 · Covers changes through commit a1cd7af*
 
 ## What this is
 
