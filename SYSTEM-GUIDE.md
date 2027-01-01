@@ -1,6 +1,6 @@
 # Grocery Deal Scraper — System Guide
 
-*Last updated: 2026-12-01 · Covers changes through commit e721c5d*
+*Last updated: 2027-01-01 · Covers changes through commit 2d39f39*
 
 ## What this is
 
@@ -254,6 +254,22 @@ nobody did.
   120 row×shop pairs — and since 2026-09-28 it runs **every day at 12:00 SGT** on its
   own. Watsons, iHerb and Carousell still need a real browser or a
   Singapore address, and are swept from the laptop.
+- **"A shop suddenly finds nothing — is it out of stock, or are we blocked?"** Since
+  2026-12-04 the price check tells the two apart. Before scanning it looks up the
+  internet address it is calling from and prints it (`Calling from: …`). If that
+  address is **outside Singapore** and the run is about to call a shop known to answer
+  by country (Watsons, Carousell, Sheng Siong), it prints a loud warning and adds one
+  line to the Telegram message: *"This scan ran from London, GB, not Singapore…"* —
+  treat anything missing from those shops as **unmeasured, not absent**. On the laptop
+  the usual cause is **a VPN left on**; switch it off (or to a Singapore exit) and
+  re-run. Separately, a shop that answers with a "Access Denied" block page now shows
+  as `✗ failed` in the log instead of "no results".
+- **"The morning message says publishing failed — did I lose today's prices?"** No.
+  Since 2026-12-04 the failure message has three wordings: a drill, *"Today's prices
+  are in — publishing them failed"* (everything was checked and recorded in Notion;
+  only the public pages still show yesterday's numbers and there is no deals digest;
+  nothing needs re-running), and *"The grocery scan failed — nothing is working"*
+  (no prices were checked).
 - **"The page says a shop is missing — can I fix it now?"** Tap **Rescan** in the
   warning banner. It fetches fresh Sheng Siong prices from the cloud and rebuilds
   the page *with the data in it*, in about **four minutes**. **No laptop is
@@ -717,6 +733,24 @@ where a request comes from decides whether they answer at all. Both report the s
   probe once scored Watsons 54 "prices" while it rendered nothing but its footer,
   because skeleton loaders match `[class*="price"]`. It now demands prices containing
   a **number** *and* product links, and reports both counts.
+  ⚠️ **Watsons blocks by country (settled 2026-12-04).** Akamai refuses a foreign
+  address outright: HTTP 403, a ~380-byte page titled "Access Denied", on the
+  homepage, `robots.txt` and the search alike, to `curl` and to a real headed Chrome.
+  Four measurements: foreign datacenter 403 (2026-08-05), Singapore datacenter 200
+  (2026-08-11), London VPN 403 and Singapore VPN exit 200 (both 2026-12-04, same
+  laptop, same code — the Singapore run found the CeraVe lotion at $29.90 and its
+  $23.90 promo). So Watsons needs a **Singapore address**, not an aged browser
+  session. One exception: **Cloudflare's own addresses are blocked separately** — a
+  Worker confirmed to be running in Singapore (`colo` = `SIN`) still got 403, so the
+  `ss-worker` trick that rescued Sheng Siong cannot be reused; a plain Singapore VPN
+  exit or VPS is what works.
+  ⚠️ **A block page has no product cards, so it used to read as "no results"** — the
+  same words used for a shop that does not stock the item. Nine of the fourteen daily
+  sweeps to 2026-12-04 were dark this way and no day looked wrong. (Only 12-04 was
+  measured as a London VPN exit; that the VPN also explains the earlier dark days is
+  an inference.) When the search returns zero cards the module now asks
+  `edgeDenyReason()` and **throws** if the page is a block page, which prints
+  `✗ failed:` and stops the row's remaining search terms.
 - **Carousell** — `src/core/stores/carousell.ts`. A marketplace: reduced with
   `cheapestPlausible` and never the minimum, because the cheapest listing is usually
   the scam. **Two transports, one shared pipeline** — the harvest produces
@@ -1686,9 +1720,12 @@ under `src/` imports from `extension/`.
 
 ### Tests — `npm test`
 
-**1,225 offline cases, free and fast** — 1,157 across 30 suites in `src/tests/`, plus
-33 in `relay/worker.test.mjs` and 35 in `ss-worker/scan.test.ts`, which `npm test`
-runs after them.
+**1,838 offline cases, free and fast** (counted 2027-01-01) — 1,685 across 37 test
+files in `src/tests/`, plus 118 in `relay/worker.test.mjs` and 35 in
+`ss-worker/scan.test.ts`, which `npm test` runs after them. Added 2026-12-04:
+`egress.test.ts` (the address verdicts, including "a Singapore datacenter is not an
+alarm" and "a failed lookup is not an alarm") and `edge-deny.test.ts` (block-page
+titles, including the "Forbidden Rice" false positive).
 
 ⚠️ **`npm test` also typechecks the Worker now (2026-08-18), and until that day
 nothing ever had.** `ss-worker` asked for Cloudflare's type definitions but the
@@ -1781,7 +1818,9 @@ first. Status as at **2026-08-11**, re-measured from the laptop:
 | **"Google Search"** | — | tagged on 3 rows, but it is not a shop and cannot be a route |
 
 ⚠️ **Watsons, iHerb, Carousell and Shopee are laptop-only** — headless is detected by
-every one of them, so none can run in GitHub Actions.
+every one of them, so none can run in GitHub Actions. ⚠️ And the laptop must be
+calling **from Singapore**: with a foreign VPN on, Watsons answers 403 to everything
+(see the Watsons store module note, measured 2026-12-04).
 
 ⚠️ **Still open: iHerb yields 0 candidates even now**, and so do two Watsons
 toothpaste rows — but for a *different* reason. The shops serve real results (43, 23
@@ -1954,13 +1993,54 @@ are **not** cleared to build — probe more items first.
   Chrome (it re-parents — close over CDP, then kill the tree, then sweep by the
   launch's own profile path); and a retry that launches a browser needs a circuit
   breaker, or one failing mint retried by 70 searches leaves 42 stray processes.
+  - **`edgeDenyReason(res, shop)`** (added 2026-12-04) — given a page result, returns
+    `null` for a normal page, or a sentence explaining that the shop's CDN refused
+    the **address** (so a VPN is the first thing to check). It recognises the block
+    page by its **whole title**: `Access Denied` (Akamai — what Watsons serves),
+    `Forbidden` / `403 Forbidden`, `Request unsuccessful. …` (Imperva/Incapsula),
+    `Attention Required! | …` (Cloudflare). ⚠️ The patterns are anchored at both
+    ends on purpose: a prefix match called the shop's own "Forbidden Rice 1kg |
+    Watsons Singapore" page a block, and a false block is the expensive mistake —
+    it blames the network for an empty search and nobody looks at the search term.
+    Callers that get zero cards should ask it and throw on a non-null answer.
+    Only the Watsons module calls it so far.
+- **`src/core/egress.ts`** (added 2026-12-04) — "where does this process appear to
+  be calling from?" It exists because "blocked" has turned out to be the laptop's
+  VPN three times (2026-07-30, 2026-08-12, 2026-12-04), each first read as a shop
+  changing its policy.
+  - **`readEgress()`** — one call to `https://ipinfo.io/json` with an 8-second
+    ceiling; returns `{ ip, city, country, org }` or `null`. Never throws: a scan
+    with an unknown address still runs.
+  - **`classifyEgress(facts)`** — the one-line `Calling from:` summary and whether
+    the address looks like a datacenter/VPN. ⚠️ It matches on what an ISP *calls
+    itself*, not brand names — an earlier check for `"m1 "` flagged the home line
+    (`MobileOne Ltd. Mobile/Internet Service Provider`) as a datacenter.
+  - **`COUNTRY_SENSITIVE`** — the shops measured to answer by the caller's country,
+    each with its measurement: **Watsons**, **Carousell**, **Sheng Siong**. A shop
+    not listed is *unmeasured from abroad*, not "fine from anywhere".
+  - **`egressAlarm(facts, shops)`** — the loud console block, or `null`. ⚠️ It fires
+    on the **country**, not on "datacenter": a Singapore datacenter is measured-good
+    for Sheng Siong. A failed lookup is **not** an alarm. On a GitHub Actions runner
+    the advice changes from "check your VPN" to "this shop needs a Singapore
+    transport (`ss-worker`) or the laptop sweep".
+  - **`egressNote(facts, shops)`** — the same verdict as one Telegram line.
+- **`calledFromHere(options)`** in `src/core/vendor-scan.ts` (added 2026-12-04) —
+  which shops this process dials with **its own address**, the only ones the check
+  above can speak about. Carousell always goes through `ss-worker` (Singapore), and
+  Sheng Siong is ours only with `SHENGSIONG_LIVE=1` (otherwise it is `ss-worker` or
+  a committed file). ⚠️ Without this filter the alarm was wrong on its first cloud
+  morning: it warned about Sheng Siong from a US runner that had sent Sheng Siong
+  nothing.
 
-⚠️ **Your IP decides what you can scrape.** A VPN gives a *datacenter* address and
-shops treat it as one — on a VPN, Watsons returned 403 on every URL including
-`robots.txt`; on the real residential line, 200. The client matters independently
-too: on the *same* residential IP, `curl` gets 403 from Watsons while Node's
-`fetch` gets 200. Pin both variables before calling anything "blocked". This is
-why `vendor-probe` prints its egress IP and flags datacenter addresses.
+⚠️ **Your address decides what you can scrape — and the variable is the country.**
+On a foreign VPN, Watsons returned 403 on every URL including `robots.txt`; from a
+Singapore address (home line *or* a Singapore VPN exit), 200. Earlier versions of
+this guide blamed "datacenter vs residential"; the 2026-12-04 measurements settled
+it as country (with Cloudflare's own ranges blocked separately). The client matters
+independently too: on the *same* residential IP, `curl` gets 403 from Watsons while
+Node's `fetch` gets 200. Pin both variables before calling anything "blocked". This
+is why `vendor-probe` and, since 2026-12-04, every `vendor-scan` print
+`Calling from:` first.
 
 ### Runnable commands (npm scripts)
 
@@ -2008,9 +2088,14 @@ typechecks the Cloudflare Worker on its own.*
   for a tools-path call, ~$0.03 with a pack shot, ~$0.003 for a commodity.
 - **`npm run vendor-probe -- "<term>"`** — can each shop yield a price *and* a
   pack size? Writes nothing. `--only a,b`, `--browser`, `--headed`,
-  `--login shopee`. ⚠️ Prints its egress IP first — a 403 from a datacenter
-  address means nothing.
-- **`npm run vendor-scan`** — fill the price book. No flags = report only, writing
+  `--login shopee`. ⚠️ Prints its egress IP first (`Calling from:`, shared with
+  `vendor-scan` via `src/core/egress.ts`) — a 403 from a foreign or VPN address
+  says nothing about the shop.
+- **`npm run vendor-scan`** — fill the price book. Since 2026-12-04 it first prints
+  `Calling from: <ip · city, country · provider>` and, when that is outside Singapore
+  and a country-sensitive shop is in scope, a loud warning block plus one line on
+  the Telegram message (sent alone if the run has nothing else to report — a
+  wrong-country run with "no news" is exactly the silence being fixed). No flags = report only, writing
   **nothing** anywhere; `--write` fills the vendor slots and queues the uncertain
   picks for review. Laptop only, and wants `SHENGSIONG_LIVE=1`.
 - **`npm run ss-on-request`** — ⚠️ **ORPHANED since 2026-08-13; nothing writes the
@@ -2209,6 +2294,21 @@ Eleven GitHub Actions workflows:
   of delivery — a wrong chat id or a revoked token would have looked like a working
   alarm indefinitely. The step now checks the reply and fails if the message was not
   accepted.
+  ⚠️ **The publish waits for its own upload (2026-12-03).** Seven runs since
+  2026-11-22 failed *after* the scan had finished: "Artifact github-pages
+  successfully finalized" and, 0.4 s later, `deploy-pages` reading "Found 0
+  artifact(s)" — a read-after-write race in GitHub's artifacts API. A step named
+  **"Wait until the API can see the artifact"** now asks the same endpoint the
+  deploy asks, every 2 s for up to 60 s, before deploying. It never fails the job:
+  if the artifact is truly missing, the deploy reports the real error.
+  ⚠️ **The failure notifier has three wordings (2026-12-04).** The scan step carries
+  `id: scan` so the notifier can read `steps.scan.outcome`: (1) a drill; (2) scan
+  succeeded but deploy failed → *"Today's prices are in — publishing them failed"*
+  (prices are in Notion, pages show yesterday's, no digest, nothing to re-run);
+  (3) otherwise → *"The grocery scan failed — nothing is working"*. Run 47031978934
+  had recorded 63 prices and then announced that nothing had been checked. ⚠️ The
+  `id: scan` is load-bearing — rename or remove it and wording (2) silently
+  disappears.
 - **`.github/workflows/add-to-list.yml`** — the privileged half of the **Buy**
   button: writes the grocery-list row, records the cooldown, appends to the
   purchase log, comments the result on the issue and closes it. No Telegram ping —
@@ -2493,9 +2593,17 @@ Other requirements:
 - **Residential vs data-centre IP** — a home/mobile internet address vs a cloud
   server's. ⚠️ **This distinction is *not* what Sheng Siong cares about** — it
   challenges addresses outside **Singapore**, residential or not (corrected
-  2026-08-11). It still matters at other shops: on the same line, `curl` gets 403
-  from Watsons while Node's `fetch` gets 200, so the client is an independent
-  variable. Pin both before calling anything "blocked".
+  2026-08-11), and **neither does Watsons** (settled 2026-12-04: a Singapore VPN
+  exit gets 200, a London one 403). The client still matters independently: on the
+  same line, `curl` gets 403 from Watsons while Node's `fetch` gets 200. Pin both
+  before calling anything "blocked".
+- **Egress (address)** — the internet address a shop sees a request coming from.
+  With a VPN on, it is the VPN's exit, not your home line. `vendor-scan` and
+  `vendor-probe` print it as `Calling from:`.
+- **Edge deny** — a refusal served by a shop's CDN (Akamai, Cloudflare, Imperva)
+  before the shop's own site is reached, as a small block page such as "Access
+  Denied". It is about the caller's **address**, so cookies or a visible browser
+  window cannot fix it; `edgeDenyReason()` detects it.
 - **Runner** — whatever scans Sheng Siong from Singapore and commits the data file
   the cloud reads. ⚠️ **Since 2026-08-13 this is `ss-worker`, not the laptop.** The
   laptop keeps a switched-off scheduled task as an emergency stand-in.
@@ -2566,6 +2674,30 @@ Other requirements:
   forward: `add-to-list`, `item-action`, `sscan`.
 
 ## What changed in this update
+
+- **2027-01-01 — a blocked shop no longer looks like an empty shop.** (Work of
+  2026-12-03 and 2026-12-04.)
+  - **What was wrong:** Watsons had been refusing the laptop's address on nine of
+    fourteen daily sweeps, and each dark day read as "no results" — the wording for
+    an item the shop doesn't stock. On 2026-12-04 the laptop was measured calling
+    from a London VPN exit.
+  - **Watsons blocks by country.** Measured four ways; a Singapore address gets
+    through, a foreign one gets "Access Denied". It was never permanently blocked
+    and needs no special browser session. Cloudflare's own addresses are refused
+    separately, so the Sheng Siong Worker trick does not carry over.
+  - **Block pages are now failures.** `edgeDenyReason()` recognises a CDN block page
+    and the Watsons module reports `✗ failed` with "check whether a VPN is on".
+  - **The price check says where it is calling from** (`src/core/egress.ts`), before
+    scanning, and warns — in the log and on Telegram — when that is outside Singapore
+    and a country-sensitive shop is in scope. It only warns about shops the run
+    dials itself (`calledFromHere`), after the first cloud run wrongly warned about
+    Sheng Siong.
+  - **Publishing is steadier.** The daily job waits until GitHub can see the site
+    upload before deploying (seven runs had failed on that race), and when only the
+    publish fails the message now says "today's prices are in — publishing them
+    failed" rather than "nothing is working".
+  - **Tests:** 1,838 offline cases, with new suites for the address check and the
+    block-page detector.
 
 - **2026-12-01 — one-tap buttons no longer depend on a token in your browser.**
   - **What broke:** Buy, Ignore and "scan now" one-tapped using a GitHub token stored in
